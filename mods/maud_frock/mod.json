@@ -1,0 +1,9 @@
+{
+	"id": "maud_frock",
+	"name": "Maud Mod",
+	"version": "0.3.0",
+	"author": "nak",
+	"description": "Gives Maud Pie a slate-blue frock with a folded collar and charcoal belt and fits her mane over the crown. She sometimes takes out Boulder to admire him.",
+	"game_version": "0.4.0.1-maredev",
+	"entry": "res://mods/maud_frock/main.gd"
+}
