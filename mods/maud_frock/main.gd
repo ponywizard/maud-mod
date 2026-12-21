@@ -5,7 +5,8 @@ const ID := "maud_frock"
 const DIRECTOR := "res://world/ai/conversation_director.gd"
 const FROCK := preload("res://mods/maud_frock/frock.gd")
 const BACKGROUND := "res://world/characters/background/background_pony.gd"
-const VARIANT := "|maud-frock-3"
+const MANE := "|maud-mane"
+const FROCK_VARIANT := "|maud-frock-4"
 var _dressed := {}
 var _manes := {}
 var _dress: ArrayMesh
@@ -22,6 +23,7 @@ func _ready() -> void:
 	add_child(_idle)
 	_cooldown.one_shot = true
 	add_child(_cooldown)
+	mods.world_ready.connect(_restore)
 	mods.on_node(BACKGROUND, _fit)
 	mods.on_node(DIRECTOR, _watch)
 	mods.claim_input(ID, "key:B", _key, 0, "Shift+B to show Boulder")
@@ -93,7 +95,7 @@ func _fit(pony: Node) -> void:
 
 	# Detach any cached combinations before touching their source meshes. The game
 	# reuses both near and far combinations by identity and geometry variant.
-	pony.refresh_geometry_variant(str(pony.get_meta("geometry_variant", "")) + VARIANT)
+	pony.refresh_geometry_variant(str(pony.get_meta("geometry_variant", "")) + MANE)
 	var originals := {}
 	for suffix in ["", "LOD1"]:
 		var mane := hair.find_child("MaudPieDevkitMane" + suffix, true, false) as MeshInstance3D
@@ -102,15 +104,8 @@ func _fit(pony: Node) -> void:
 		if not _manes.has(mane.mesh): _manes[mane.mesh] = _lift_crown(mane.mesh)
 		mane.mesh = _manes[mane.mesh]
 
-	var dress := MeshInstance3D.new()
-	dress.name = "MaudFrock"
-	dress.mesh = _dress
-	dress.skin = body.skin
-	dress.layers = body.layers
-	dress.cast_shadow = body.cast_shadow
-	dress.extra_cull_margin = body.extra_cull_margin
-	rig.add_child(dress)
-	_dressed[pony] = [dress, originals]
+	_dressed[pony] = originals
+	set_frock(pony, not get_parent().state(ID).get("put_away", false))
 	var gesture := GESTURE.new()
 	if gesture.bind(pony):
 		_gestures[pony] = gesture
@@ -118,6 +113,39 @@ func _fit(pony: Node) -> void:
 	else:
 		gesture.free()
 	pony.tree_exiting.connect(_remove.bind(pony), CONNECT_ONE_SHOT)
+
+
+# Some mares enter the tree before the world save has been restored.
+func _restore(world: Node) -> void:
+	var wardrobe := world.get("wardrobe") as Node
+	if wardrobe == null: return
+	for pony: Node in _dressed:
+		wardrobe.dress(pony, "maud_pie", wardrobe._season())
+
+
+func set_frock(pony: Node, worn: bool) -> void:
+	if not _dressed.has(pony): return
+	var rig := pony.get("skeleton") as Skeleton3D
+	if rig == null: return
+	var old := rig.get_node_or_null("Wear_frock")
+	var variant := str(pony.get_meta("geometry_variant", ""))
+	var base := variant.replace(FROCK_VARIANT, "")
+	var target := base + (FROCK_VARIANT if worn else "")
+	if variant != target: pony.refresh_geometry_variant(target)
+	if not worn:
+		if old != null: old.free()
+		return
+	if old != null: return
+	var body := rig.find_child("MareBody", true, false) as MeshInstance3D
+	if body == null: return
+	var dress := MeshInstance3D.new()
+	dress.name = "Wear_frock"
+	dress.mesh = _dress
+	dress.skin = body.skin
+	dress.layers = body.layers
+	dress.cast_shadow = body.cast_shadow
+	dress.extra_cull_margin = body.extra_cull_margin
+	rig.add_child(dress)
 
 
 # The two meshes share a rest frame. Keep the fringe, ear openings and hanging
@@ -140,7 +168,8 @@ func _lift_crown(mesh: Mesh) -> ArrayMesh:
 
 func _remove(pony: Node) -> void:
 	if not _dressed.has(pony): return
-	var entry: Array = _dressed[pony]
+	set_frock(pony, false)
+	var originals: Dictionary = _dressed[pony]
 	_dressed.erase(pony)
 	var gesture: GESTURE = _gestures.get(pony)
 	_gestures.erase(pony)
@@ -153,10 +182,9 @@ func _remove(pony: Node) -> void:
 		gesture.free()
 	if pony.tree_exiting.is_connected(_remove.bind(pony)):
 		pony.tree_exiting.disconnect(_remove.bind(pony))
-	pony.refresh_geometry_variant(str(pony.get_meta("geometry_variant", "")).replace(VARIANT, ""))
-	for mane: MeshInstance3D in entry[1]:
-		if is_instance_valid(mane): mane.mesh = entry[1][mane]
-	if is_instance_valid(entry[0]): entry[0].free()
+	pony.refresh_geometry_variant(str(pony.get_meta("geometry_variant", "")).replace(MANE, ""))
+	for mane: MeshInstance3D in originals:
+		if is_instance_valid(mane): mane.mesh = originals[mane]
 
 
 func _exit_tree() -> void:

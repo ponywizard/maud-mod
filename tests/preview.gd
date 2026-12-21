@@ -1,5 +1,5 @@
 extends SceneTree
-## Capture the same frozen pose before and after switching the pack on.
+## Compare the same pose with the frock put away and worn.
 const SIZE := 820
 
 
@@ -12,7 +12,7 @@ func run() -> void:
 		quit(2)
 		return
 	var mods := root.get_node("Mods")
-	if not mods.is_active("maud_frock") or not mods.switch("maud_frock.pck", false):
+	if not mods.is_active("maud_frock"):
 		quit(3)
 		return
 	root.mode = Window.MODE_WINDOWED
@@ -36,7 +36,10 @@ func run() -> void:
 	sun.rotation_degrees = Vector3(-50, 140, 0)
 	root.add_child(sun)
 	var maud: Node3D = load("res://world/characters/background/maud_pie.tscn").instantiate()
+	var fixture: Node = load(get_script().resource_path.get_base_dir().path_join("wardrobe_fixture.gd")).new()
+	root.add_child(fixture)
 	root.add_child(maud)
+	fixture.wardrobe.dress(maud, "maud_pie", "summer")
 	maud.set_near_mesh(false)
 	camera.position = Vector3(2, 1, -1)
 	camera.look_at(Vector3(0, 0.56, 0))
@@ -51,7 +54,7 @@ func run() -> void:
 	var sheet := Image.create(SIZE * 2 + 4, SIZE + 404, false, Image.FORMAT_RGB8)
 	sheet.fill(Color("ffffff"))
 	for column in 2:
-		if column == 1 and not mods.switch("maud_frock.pck", true):
+		if not fixture.change(maud, "frock", column == 1):
 			quit(4)
 			return
 		camera.size = 1.44
@@ -77,6 +80,7 @@ func run() -> void:
 		result = await boulder_view(mods.get_node("maud_frock"), camera)
 	if result == OK:
 		result = await seated_view(maud, camera)
+	fixture.free()
 	maud.queue_free()
 	for i in 4: await process_frame
 	quit(result)
