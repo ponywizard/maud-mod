@@ -4,7 +4,7 @@ A character mod for **Home: Equestria 0.4.0.1-maredev**. Maud Pie wears her
 slate-blue frock, and every so often she takes out Boulder for a quiet look.
 Boulder is a rock.
 
-## Playtest 0.3.1
+## Playtest 0.3.2
 
 Open **Settings → Mods → Open mods folder**. With the game closed, put the
 built pack in that folder and restart. If you used Maud's Frock, replace
@@ -33,8 +33,10 @@ Stand within six metres of Maud while she's standing still with her hooves free.
   at rest and out of conversation. Manual and idle gestures work with AI off.
 
 Maud draws back her right foreleg, turns her hoof up, looks at Boulder and
-puts him away. The gesture lasts about six seconds. Movement, a change in
-posture or another physical interaction can interrupt it. Boulder is a
+puts him away. The gesture lasts about six seconds. If she starts walking,
+she puts Boulder away and lowers her hoof into the first stride over
+0.4 seconds. Even a brief step ends the gesture. A change in posture or
+physical interaction can still interrupt it immediately. Boulder is a
 visual prop. He can't be dropped, traded or put in a briefcase.
 
 ## How it works
@@ -77,8 +79,9 @@ marked with `user://.stock-smoke`. Never run them on a player profile.
 - Run the verification script with the pack enabled, then in a separate
   profile with the pack disabled and the user argument `--disabled`.
   Look for `MAUD_FROCK` and zero failures. The checks use a simulated
-  reply signal and exercise input routing, interruptions, wardrobe actions,
-  both mesh caches, the belt and the mane. Keep the wardrobe fixture next
+  reply signal and exercise input routing, wardrobe actions, both mesh
+  caches, the belt and the mane. They also check what happens when Maud
+  walks while drawing or holding Boulder. Keep the wardrobe fixture next
   to the verification and preview scripts.
 - Run the preview script with a graphical display and the pack enabled.
   It captures Maud with the frock put away and worn, plus the belt,
@@ -89,5 +92,6 @@ marked with `user://.stock-smoke`. Never run them on a player profile.
   actual wardrobe tags through the game action parser and executor. It
   checks that the frock stays off after a reload, can be worn again, and
   is absent from wardrobe choices when the mod is disabled.
-- For an interactive check, try the desktop key or VR wheel, ask Maud
-  about Boulder, then walk away during the gesture.
+- For an interactive check, ask Maud about Boulder while she's following
+  you. Step away while her hoof is up. She should start moving immediately
+  and lower her hoof smoothly as she puts Boulder away.

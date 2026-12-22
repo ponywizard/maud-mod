@@ -130,9 +130,18 @@ func check_boulder(mods: Node, maud: Node) -> void:
 		for i in 4: await physics_frame
 		check(pose.rock.visible and pose.rock.position.y > 0.45, "Boulder on the raised hoof")
 		check(maud.conversation_target == camera and not maud.hoof_hold.active(), "listener and grab preserved")
-		pose.elapsed = 5.999
-		for i in 2: await physics_frame
-		check(not pose.active and not pose.rock.visible, "Boulder put away")
+		var start_z: float = maud.position.z
+		maud.set_desired_velocity(Vector3(0, 0, -0.8))
+		for i in 4: await physics_frame
+		check(pose.active and pose.rock.visible and pose.rock.position.y > 0.35, "hoof stays raised on first step")
+		check(maud.position.z < start_z and maud.conversation_target == camera, "walking starts with listener intact")
+		for i in 10: await physics_frame
+		check(pose.active and not pose.rock.visible, "rock stowed before stride takes over")
+		for i in 15: await physics_frame
+		check(not pose.active and not entry.show_boulder(), "walking takes over and prevents restart")
+		maud.stop()
+		for i in 30: await physics_frame
+		check(pose.available(), "ready again at rest")
 		director.reply.emit("maud_pie", "Boulder.")
 		check(not pose.active, "speech cooldown")
 	maud.set_conversation_target(null)
@@ -158,7 +167,14 @@ func check_boulder(mods: Node, maud: Node) -> void:
 	if show.size() == 1:
 		show[0].run.call()
 		check(pose.active, "wheel gesture")
-		pose.stop()
+		pose.elapsed = 0.95
+		maud.set_desired_velocity(Vector3(0, 0, -0.8))
+		for i in 2: await physics_frame
+		maud.stop()
+		for i in 12: await physics_frame
+		check(pose.active and not pose.rock.visible, "brief step during draw keeps Boulder hidden")
+		for i in 16: await physics_frame
+		check(not pose.active, "stopping mid-step does not resume gesture")
 	if not maud.is_in_group("sim_ponies"): maud.add_to_group("sim_ponies")
 	maud.set_conversation_target(camera)
 	entry._idle_check()
@@ -167,7 +183,9 @@ func check_boulder(mods: Node, maud: Node) -> void:
 	entry._idle_check()
 	check(pose.active, "idle gesture")
 	check(game.change(maud, "frock", true) and pose.active, "Boulder unaffected by re-dressing")
-	pose.stop()
+	pose.elapsed = 5.999
+	for i in 2: await physics_frame
+	check(not pose.active and not pose.rock.visible, "Boulder put away at natural end")
 	camera.free()
 	floor_body.free()
 
